@@ -262,7 +262,7 @@ function breakEven(deal,opt){
   return {kind:'income',rentDrop:1-hi,cap:(+opt.capRate)+a};
 }
 /* ================= formatting ================= */
-const K=v=>{const n=Math.round(v/1000);return (n<0?'-':'')+'$'+Math.abs(n).toLocaleString()+'K'};
+const K=v=>{const n=Math.round(v);return (n<0?'-':'')+'$'+Math.abs(n).toLocaleString('en-US')};
 const M=v=>(v<0?'-':'')+'$'+(Math.abs(v)/1e6).toFixed(2)+'M';
 const D=v=>(v<0?'-':'')+'$'+Math.round(Math.abs(v)).toLocaleString();
 const PCT=v=>Math.round(v*100)+'%';
@@ -525,7 +525,7 @@ function pageMarket(no){
 function pageOption(i,no){
   const d=S.deal,o=S.options[i],r=simulate(d,o),rows=stressRows(o);
   const hasRent=r.rentNet>0;
-  const budget=[['Purchase',r.P],[`Buyer closing costs (${d.closingPct}%)`,r.closing],...o.costs.map(c=>[c.label,+c.amount||0]),
+  const budget=[['Purchase',r.P],[`Buyer closing costs (${+d.closingPct||0}%)`,r.closing],...o.costs.map(c=>[c.label,+c.amount||0]),
     ['Senior loan points + interest',r.seniorFin],[hasRent?'Private loan interest, net of rent collected':'Private loan interest',r.privNet],['Taxes, insurance, utilities while holding',r.hold]];
   const auto=o.valuation==='income'?`Breaks even if ${beText(d,o)}.`:`Breaks even if the sale comes in below ~${M(breakEven(d,o).value)}.`;
   let vnote=o.valueNote||'';
