@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Does It Pencil? · Free Real Estate Deal Calculators</title>
-<meta name="description" content="Free real estate investing calculators from Real Estate Cheat Codes: rental cash flow and DSCR, flip vs. build, and more. Save and label your calculations.">
-<meta property="og:title" content="Does It Pencil? · Free Real Estate Deal Calculators">
-<meta property="og:description" content="Free real estate investing calculators from Real Estate Cheat Codes: rental cash flow and DSCR, flip vs. build, and more. Save and label your calculations.">
+<title>Does It Pencil? · Real Estate Deal Calculators</title>
+<meta name="description" content="Real estate investing calculators from Real Estate Cheat Codes: rental cash flow and DSCR, flip vs. build, and more. Save and label your calculations.">
+<meta property="og:title" content="Does It Pencil? · Real Estate Deal Calculators">
+<meta property="og:description" content="Real estate investing calculators from Real Estate Cheat Codes: rental cash flow and DSCR, flip vs. build, and more. Save and label your calculations.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://doesitpencil.org/assets/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -83,7 +83,7 @@
 <main class="dip-main">
   <section class="dip-hero">
     <h1>Run the numbers before you write the offer. <em>Does it pencil?</em></h1>
-    <p class="lede dip-lede">Free calculators for real estate investors and agents, built from the deals we underwrite every week. Plug in a property, see whether it works, and save each version with a label so you can come back to it.</p>
+    <p class="lede dip-lede">Calculators for real estate investors and agents, built from the deals we underwrite every week. The Deal Napkin is free for everyone; the deeper calculators are included with Real Estate Cheat Codes membership. Plug in a property, see whether it works, and save each version with a label so you can come back to it.</p>
   </section>
   <div class="dip-picker">
     <div><span class="dip-dot" style="background:var(--dip-orange)"></span><span><b>Looking at a flip?</b> Start with the <a href="deal-napkin/index.html">Deal Napkin</a> for a 30-second yes or no. Then compare flip, add-units and build-and-sell plans in <a href="flip-vs-build/index.html">Flip vs. Build</a>.</span></div>
@@ -121,7 +121,7 @@ function rowHTML(e,full){
 const colors={napkin:'var(--dip-red)',flip:'var(--dip-orange)',rental:'var(--dip-green)',underwriting:'var(--dip-blue)'};
 function render(){
   document.getElementById('cards').innerHTML=DIP.GROUPS.map(g=>`<h2 class="dip-gh">${g}</h2><div class="dip-cards">`+Object.entries(DIP.CALCS).filter(([k,c])=>c.group===g).map(([k,c])=>{const n=DIP.store.list(k).length;
-    return `<a class="dip-card" style="--c:${colors[k]||'var(--dip-blue)'}" href="${DIP.href(k)}"><span class="dip-tag">${c.start?'Start here · quick':'Go deeper · full'}</span><h2>${DIP.esc(c.name)}</h2><p>${DIP.esc(c.blurb)}</p>
+    return `<a class="dip-card" style="--c:${colors[k]||'var(--dip-blue)'}" href="${DIP.href(k)}"><span style="display:flex;gap:6px;flex-wrap:wrap"><span class="dip-tag">${c.start?'Start here · quick':'Go deeper · full'}</span>${c.members?'<span class="dip-memtag"><svg class="dip-lock" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 7V5a3 3 0 0 1 6 0v2h.5A1.5 1.5 0 0 1 13 8.5v5A1.5 1.5 0 0 1 11.5 15h-7A1.5 1.5 0 0 1 3 13.5v-5A1.5 1.5 0 0 1 4.5 7H5zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2z" fill="currentColor"/></svg>Members</span>':'<span class="dip-memtag" style="color:#1f7a4d;background:#e3f4ea">Free</span>'}</span><h2>${DIP.esc(c.name)}</h2><p>${DIP.esc(c.blurb)}</p>
     <span class="n">${n?n+' saved':'Nothing saved yet'}</span><span class="go">Open calculator →</span></a>`}).join('')+'</div>').join('');
   const r=DIP.store.list().slice(0,5);
   document.getElementById('recent').innerHTML=r.length?r.map(e=>rowHTML(e,false)).join(''):'<div class="dip-empty">Calculations you save show up here. Open a calculator, name the deal, and select Save.</div>';
