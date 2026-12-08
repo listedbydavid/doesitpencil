@@ -7,11 +7,11 @@
   const CALCS={
     napkin:{group:'Flips',name:'Deal Napkin',short:'Deal napkin',nav:'Deal napkin',path:'deal-napkin/index.html',start:true,
       blurb:'The quick flip check. Price, ARV, rehab, hold time and loan terms in; a red, yellow or green verdict out, plus the max offer that makes it a deal.'},
-    flip:{group:'Flips',name:'Flip vs. Build',short:'Flip vs. build',nav:'Flip vs. build',path:'flip-vs-build/index.html',
+    flip:{group:'Flips',members:true,name:'Flip vs. Build',short:'Flip vs. build',nav:'Flip vs. build',path:'flip-vs-build/index.html',
       blurb:'Compare up to four exit plans on one property: flip, add ADUs and JADUs, or build and sell on income. Profit, cash needed, break-even and stress tests, with a PDF report.'},
-    rental:{group:'Rentals',name:'Rental Quick Check',short:'Rental quick check',nav:'Quick check',path:'rental/index.html',start:true,
+    rental:{group:'Rentals',members:true,name:'Rental Quick Check',short:'Rental quick check',nav:'Quick check',path:'rental/index.html',start:true,
       blurb:'Does a rental cover itself after the refi? Monthly cash flow, the numbers a DSCR lender checks, break-even price and rent, and year-1 tax savings from cost segregation.'},
-    underwriting:{group:'Rentals',name:'Rental Underwriting',short:'Rental underwriting',nav:'Underwriting',path:'rental-underwriting/index.html',
+    underwriting:{group:'Rentals',members:true,name:'Rental Underwriting',short:'Rental underwriting',nav:'Underwriting',path:'rental-underwriting/index.html',
       blurb:'The full buy-and-hold analysis: financing with PMI, sensitivity grid, 10-year projection and IRR, plus optional ADU and cost segregation tax modules.'}
   };
   const GROUPS=['Flips','Rentals'];
@@ -76,7 +76,7 @@
     <div class="dip-in">
       <a class="dip-brand" href="${ROOT}index.html"><img class="dip-b" src="${ROOT}assets/recc-logo-black.png" alt="Real Estate Cheat Codes"><img class="dip-w" src="${ROOT}assets/recc-logo-white.png" alt="Real Estate Cheat Codes"><span class="dip-sep"></span><b>Does It Pencil?</b></a>
       <nav class="dip-nav" aria-label="Calculators">
-        ${GROUPS.map(g=>`<span class="dip-grp"><span class="dip-grp-l">${g}</span>${Object.entries(CALCS).filter(([k,c])=>c.group===g).map(([k,c])=>link(k,c.nav,c.path)).join('')}</span>`).join('')}
+        ${GROUPS.map(g=>`<span class="dip-grp"><span class="dip-grp-l">${g}</span>${Object.entries(CALCS).filter(([k,c])=>c.group===g).map(([k,c])=>link(k,c.nav+(c.members?LOCK:''),c.path)).join('')}</span>`).join('')}
         ${link('saved','My saved','saved/index.html')}
         <a class="dip-join" href="https://www.skool.com/realestatecheatcodes/about?utm_source=doesitpencil&utm_medium=website&utm_campaign=community_cta&utm_content=header" target="_blank" rel="noopener">Join the community</a>
       </nav>
@@ -86,6 +86,7 @@
       if(f&&!f.querySelector('.dip-embed-legal')){const p=document.createElement('p');p.className='dip-embed-legal';
         p.innerHTML=`Educational tool, not financial, legal or tax advice. <a href="${ROOT}terms/index.html" target="_blank" rel="noopener">Terms of Use</a> · © 2026 D &amp; A Ventures LLC dba Real Estate Cheat Codes · <a href="https://doesitpencil.org" target="_blank" rel="noopener">doesitpencil.org</a>`;f.appendChild(p)}
     }else showNotice();
+    if(CALCS[active]&&CALCS[active].members)gate(active);
     const upd=()=>{const n=readAll().length;const c=document.getElementById('dip-count');if(c)c.textContent=n?String(n):''};
     upd();store.onChange(upd);
     glossary();
@@ -205,6 +206,10 @@
         sharedNote='You opened a shared deal. Select Save to keep your own copy.';setStatus();track('shared_deal_opened',{calculator:opts.calc});
       }).catch(()=>{sharedNote='That share link is incomplete or damaged, so the sample numbers are shown.';setStatus()});
     }else if(!(q&&open(q))){fillPicker();setStatus()}
+    // A share link pasted into a tab that already has this page open only changes the hash, so load it here too.
+    addEventListener('hashchange',()=>{const h=location.hash.match(/^#deal=([A-Za-z0-9_-]+)/);if(!h)return;
+      unpack(h[1]).then(d=>{if(!d||d.c!==opts.calc||!d.s)throw 0;opts.setState(d.s);label.value=d.l||'';currentId=null;dirty=false;
+        sharedNote='You opened a shared deal. Select Save to keep your own copy.';setStatus()}).catch(()=>{})});
     return api;
   }
 
@@ -363,7 +368,8 @@
         if(!el)continue;
         const b=document.createElement('button');b.type='button';b.className='dip-def';b.textContent='?';b.dataset.term=term;b.dataset.def=def;b.setAttribute('aria-label','What is '+term+'?');
         const firstText=[...el.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());
-        firstText?firstText.after(b):el.appendChild(b);
+        if(firstText&&/flex|grid/.test(getComputedStyle(el).display)){const w=document.createElement('span');w.className='dip-defwrap';firstText.replaceWith(w);w.append(firstText,b)}
+        else firstText?firstText.after(b):el.appendChild(b);
       }
     };
     document.addEventListener('mouseover',e=>{const b=e.target.closest&&e.target.closest('.dip-def');if(b)showTip(b)});
@@ -443,5 +449,69 @@
       track('join_community_click',{location:where,page:location.pathname},'Lead');}
   },true);
 
-  window.DIP={CALCS,GROUPS,EMBED,store,href,download,mountHeader,mountSaveBar,mountSticky,mountNext,mountEmail,makePDF,light,legend,VERDICT,esc,ROOT,track,fmtNum,shareLink};
+
+  /* ---------- Members-only gate ----------
+     Every calculator marked members:true is blurred behind a "join the community" card until the visitor
+     enters the member password. A correct entry unlocks every members-only calculator on that device for 7 days.
+     This is a soft gate on a static site: it keeps casual visitors out, not determined ones. */
+  const LOCK='<svg class="dip-lock" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 7V5a3 3 0 0 1 6 0v2h.5A1.5 1.5 0 0 1 13 8.5v5A1.5 1.5 0 0 1 11.5 15h-7A1.5 1.5 0 0 1 3 13.5v-5A1.5 1.5 0 0 1 4.5 7H5zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2z" fill="currentColor"/></svg>';
+  const MEMBER_KEY='dip:member';
+  const MEMBER_HASH='9cdf806631b159d0434b8ec4778f8e217827275a383586f878bb874c27f05e70'; // SHA-256 of the member password, lowercased
+  const MEMBER_DAYS=7;
+  const SUPPORT_EMAIL='david@listedbydavid.com';
+  let memberUntil=0; // fallback when storage is blocked
+  function isMember(){
+    let until=memberUntil;
+    try{const v=JSON.parse(localStorage.getItem(MEMBER_KEY)||'null');if(v&&v.until)until=Math.max(until,+v.until)}catch(e){}
+    return until>Date.now();
+  }
+  function setMember(){
+    memberUntil=Date.now()+MEMBER_DAYS*864e5;
+    try{localStorage.setItem(MEMBER_KEY,JSON.stringify({until:memberUntil}))}catch(e){}
+  }
+  async function sha256(text){
+    const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
+    return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  function gate(calc){
+    if(isMember())return;
+    const root=document.documentElement;root.classList.add('dip-locked');
+    const KEEP='#dip-header,.dip-foot,.dip-cta-bottom,.dip-notice,.dip-gate,script,style,link,.dip-tip';
+    const blur=()=>{if(!root.classList.contains('dip-locked'))return;[...document.body.children].filter(el=>!el.matches(KEEP)).forEach(el=>{el.setAttribute('inert','');el.classList.add('dip-blurred')})};
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',blur);blur();
+    const c=CALCS[calc];
+    const others=Object.entries(CALCS).filter(([k,x])=>x.members).map(([k,x])=>x.name);
+    const skool=`https://www.skool.com/realestatecheatcodes/about?utm_source=doesitpencil&utm_medium=website&utm_campaign=member_gate&utm_content=${encodeURIComponent(calc)}`;
+    const g=document.createElement('div');g.className='dip-gate';g.setAttribute('role','dialog');g.setAttribute('aria-modal','true');g.setAttribute('aria-labelledby','dip-gate-h');
+    g.innerHTML=`<div class="dip-gate-card">
+      <div class="dip-gate-badge">${LOCK} Members only</div>
+      <h2 id="dip-gate-h">${esc(c.name)} is for Real Estate Cheat Codes members</h2>
+      <p>Join our private community on Skool to unlock ${esc(others.join(', ').replace(/, ([^,]*)$/,' and $1'))}, plus ongoing lessons and monthly live calls.</p>
+      <a class="dip-gate-join" href="${skool}" target="_blank" rel="noopener">Join the community on Skool →</a>
+      <a class="dip-gate-free" href="${ROOT}deal-napkin/index.html">Or try the free Deal Napkin →</a>
+      <div class="dip-gate-or"><span>Already a member?</span></div>
+      <form class="dip-gate-form" novalidate>
+        <label for="dip-gate-pw">Member password</label>
+        <div class="dip-gate-row"><input id="dip-gate-pw" type="password" autocomplete="current-password" placeholder="Enter the password"><button type="submit">Unlock</button></div>
+        <p class="dip-gate-msg" aria-live="polite"></p>
+        <p class="dip-gate-fine">Stays unlocked on this device for ${MEMBER_DAYS} days.</p>
+      </form>
+      <p class="dip-gate-help">Need access or the password? Email <a href="mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Does It Pencil? member access')}">${SUPPORT_EMAIL}</a></p>
+    </div>`;
+    document.body.appendChild(g);
+    track('member_gate_view',{calculator:calc});
+    const form=g.querySelector('form'),inp=g.querySelector('input'),msg=g.querySelector('.dip-gate-msg');
+    form.addEventListener('submit',async e=>{
+      e.preventDefault();
+      const val=inp.value.trim().toLowerCase();
+      if(!val){msg.textContent='Enter the member password.';inp.focus();return}
+      let ok=false;try{ok=(await sha256(val))===MEMBER_HASH}catch(err){msg.textContent='This browser blocked the check. Try another browser, or email '+SUPPORT_EMAIL+'.';return}
+      if(!ok){msg.textContent="That password didn't work. Check it and try again, or email "+SUPPORT_EMAIL+'.';inp.select();track('member_gate_wrong',{calculator:calc});return}
+      setMember();track('member_unlock',{calculator:calc});
+      document.querySelectorAll('.dip-blurred').forEach(el=>{el.removeAttribute('inert');el.classList.remove('dip-blurred')});
+      root.classList.remove('dip-locked');g.remove();
+    });
+    setTimeout(()=>{if(!matchMedia('(pointer:coarse)').matches)inp.focus({preventScroll:true})},50);
+  }
+  window.DIP={CALCS,GROUPS,EMBED,store,href,download,mountHeader,mountSaveBar,mountSticky,mountNext,mountEmail,makePDF,light,legend,VERDICT,esc,ROOT,track,fmtNum,shareLink,isMember};
 })();
